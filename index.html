@@ -2,8 +2,12 @@
 <html lang="en" data-ui="light">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Markdown to PDF</title>
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#e7ece8" />
+    <title>md2pdf: Markdown to PDF</title>
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"
@@ -11,11 +15,14 @@
     <!-- One style block: app UI + sheet + print rules (md2pdf.js reuses this block) -->
     <style id="s">
       :root {
-        --bg: #f3f3f0;
-        --fg: #1c1c1c;
+        --bg: #e7ece8;
+        --desk: #d3dbd5;
         --pn: #fff;
-        --bd: #d6d6d0;
-        --ac: #0b6b5c;
+        --fg: #14201b;
+        --mu: #5d6b64;
+        --bd: #d3dbd5;
+        --ac: #0a7a5a;
+        --on: #fff;
         --sans:
           system-ui, -apple-system, "Segoe UI", "Noto Sans Bengali",
           "Noto Sans", "Nirmala UI", "Kalpurush", Roboto, Arial, sans-serif;
@@ -27,14 +34,21 @@
           monospace;
       }
       [data-ui="dark"] {
-        --bg: #15181a;
-        --fg: #e6e6e2;
-        --pn: #1f2325;
-        --bd: #34393c;
-        --ac: #4fd1b8;
+        --bg: #0d1311;
+        --desk: #080c0a;
+        --pn: #161e1b;
+        --fg: #e8efeb;
+        --mu: #8fa099;
+        --bd: #27322d;
+        --ac: #3ddc97;
+        --on: #04150e;
       }
       * {
         box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      [hidden] {
+        display: none !important;
       }
       html,
       body {
@@ -42,89 +56,342 @@
         margin: 0;
       }
       body {
+        height: 100dvh;
         display: flex;
         flex-direction: column;
         background: var(--bg);
         color: var(--fg);
-        font: 14px var(--sans);
-      }
-      header {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px 14px;
-        align-items: center;
-        padding: 8px 12px;
-        background: var(--pn);
-        border-bottom: 1px solid var(--bd);
-      }
-      header label {
-        display: flex;
-        align-items: center;
-        gap: 5px;
-        white-space: nowrap;
-      }
-      select,
-      button,
-      input[type="number"] {
-        font: inherit;
-        color: inherit;
-        background: var(--bg);
-        border: 1px solid var(--bd);
-        border-radius: 6px;
-        padding: 4px 8px;
+        font: 15px/1.4 var(--sans);
+        -webkit-text-size-adjust: 100%;
+        overscroll-behavior: none;
       }
       button {
+        font: inherit;
+        color: inherit;
+        border: 0;
+        background: none;
         cursor: pointer;
-      }
-      button.p {
-        background: var(--ac);
-        color: #fff;
-        border-color: var(--ac);
-        font-weight: 600;
+        touch-action: manipulation;
       }
       :focus-visible {
         outline: 2px solid var(--ac);
         outline-offset: 2px;
       }
-      #hint {
-        margin: 0;
-        padding: 8px 12px;
-        background: var(--pn);
-        border-bottom: 1px solid var(--bd);
-        font-size: 13px;
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: max(6px, env(safe-area-inset-top)) 8px 6px 16px;
       }
-      #hint button {
-        float: right;
+      .logo {
+        margin-right: auto;
+        font: 700 18px var(--mono);
+        letter-spacing: -0.03em;
+      }
+      .logo i {
+        font-style: normal;
+        color: var(--ac);
+      }
+      .ib {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        flex: none;
+      }
+      .ib:hover,
+      .ib:active {
+        background: var(--pn);
+      }
+      .ib svg {
+        width: 22px;
+        height: 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
       main {
         flex: 1;
         min-height: 0;
         display: grid;
         grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        padding: 0 12px;
+      }
+      .card {
+        position: relative;
+        min-height: 0;
+        background: var(--pn);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 1px 2px #0001;
       }
       #ed {
+        display: block;
         width: 100%;
         height: 100%;
-        resize: none;
         border: 0;
-        border-right: 1px solid var(--bd);
-        padding: 14px;
-        background: var(--pn);
+        resize: none;
+        outline: 0;
+        padding: 16px;
+        background: transparent;
         color: var(--fg);
-        font: 13px/1.55 var(--mono);
+        font: 16px/1.6 var(--mono);
+        caret-color: var(--ac);
+        tab-size: 2;
       }
       #pv {
+        height: 100%;
         overflow: auto;
-        padding: 12px;
+        padding: 8px;
+        background: var(--desk);
+        -webkit-overflow-scrolling: touch;
       }
-      @media (max-width: 800px) {
+      .zm {
+        position: absolute;
+        left: 10px;
+        bottom: 10px;
+        display: flex;
+        align-items: center;
+        background: var(--pn);
+        border-radius: 99px;
+        box-shadow: 0 2px 12px #0004;
+      }
+      .zm button {
+        min-width: 42px;
+        height: 42px;
+        border-radius: 99px;
+        font-size: 19px;
+      }
+      .zm #zl {
+        font-size: 13px;
+        font-weight: 600;
+        min-width: 54px;
+      }
+      .nav {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+      }
+      .seg {
+        flex: 1;
+        display: flex;
+        background: var(--pn);
+        border-radius: 14px;
+        padding: 4px;
+      }
+      .seg button {
+        flex: 1;
+        height: 44px;
+        border-radius: 10px;
+        font-weight: 600;
+        color: var(--mu);
+      }
+      [data-tab="write"] #tw,
+      [data-tab="view"] #tv {
+        background: var(--bg);
+        color: var(--fg);
+      }
+      .go {
+        flex: none;
+        height: 52px;
+        padding: 0 24px;
+        border-radius: 14px;
+        background: var(--ac);
+        color: var(--on);
+        font-weight: 700;
+        font-size: 16px;
+      }
+      .go:active {
+        filter: brightness(0.92);
+      }
+      #hint {
+        position: fixed;
+        z-index: 5;
+        left: 12px;
+        right: 12px;
+        bottom: calc(82px + env(safe-area-inset-bottom));
+        max-width: 520px;
+        margin: auto;
+        padding: 14px 16px;
+        border-radius: 16px;
+        background: var(--fg);
+        color: var(--bg);
+        font-size: 14px;
+        box-shadow: 0 8px 30px #0006;
+      }
+      #hint button {
+        display: block;
+        margin: 10px 0 0 auto;
+        padding: 8px 14px;
+        border-radius: 10px;
+        background: var(--bg);
+        color: var(--fg);
+        font-weight: 600;
+      }
+      dialog {
+        border: 0;
+        padding: 0;
+        width: min(560px, 100%);
+        max-height: 88dvh;
+        margin: auto auto 0;
+        border-radius: 24px 24px 0 0;
+        background: var(--pn);
+        color: var(--fg);
+        overflow: auto;
+        animation: up 0.22s ease-out;
+      }
+      dialog::backdrop {
+        background: #0009;
+      }
+      @keyframes up {
+        from {
+          transform: translateY(36px);
+          opacity: 0;
+        }
+      }
+      .sh {
+        padding: 6px 18px max(22px, env(safe-area-inset-bottom));
+      }
+      .sh .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 17px;
+        padding-left: 2px;
+      }
+      .sh h2 {
+        margin: 18px 0 2px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--mu);
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        min-height: 52px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--bd);
+      }
+      .note {
+        margin: 8px 0 0;
+        font-size: 12.5px;
+        color: var(--mu);
+      }
+      .opt {
+        display: flex;
+        background: var(--bg);
+        border-radius: 12px;
+        padding: 3px;
+      }
+      .opt label {
+        position: relative;
+      }
+      .opt input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        margin: 0;
+      }
+      .opt span {
+        display: block;
+        padding: 9px 13px;
+        border-radius: 9px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--mu);
+      }
+      .opt input:checked + span {
+        background: var(--pn);
+        color: var(--fg);
+        box-shadow: 0 1px 4px #0003;
+      }
+      .opt input:focus-visible + span {
+        outline: 2px solid var(--ac);
+      }
+      .sw {
+        appearance: none;
+        -webkit-appearance: none;
+        flex: none;
+        position: relative;
+        width: 50px;
+        height: 30px;
+        margin: 0;
+        border-radius: 99px;
+        background: var(--bd);
+        transition: background 0.15s;
+      }
+      .sw::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #fff;
+        transition: transform 0.15s;
+      }
+      .sw:checked {
+        background: var(--ac);
+      }
+      .sw:checked::after {
+        transform: translateX(20px);
+      }
+      input[type="range"] {
+        width: 55%;
+        accent-color: var(--ac);
+      }
+      .two {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .btn {
+        flex: 1;
+        height: 48px;
+        border-radius: 12px;
+        background: var(--bg);
+        font-weight: 600;
+      }
+      @media (max-width: 899px) {
         main {
           grid-template-columns: 1fr;
-          grid-template-rows: 1fr 1fr;
+          padding: 0 10px;
         }
-        #ed {
-          border-right: 0;
-          border-bottom: 1px solid var(--bd);
+        [data-tab="write"] .pvw,
+        [data-tab="view"] .edc {
+          display: none;
+        }
+      }
+      @media (min-width: 900px) {
+        .seg {
+          display: none;
+        }
+        .nav {
+          justify-content: flex-end;
+        }
+        dialog {
+          margin: auto;
+          border-radius: 24px;
+        }
+        #hint {
+          bottom: 90px;
+          right: 24px;
+          left: auto;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
         }
       }
 
@@ -300,16 +567,24 @@
         html,
         body,
         main,
+        .card,
         #pv {
           height: auto !important;
           overflow: visible !important;
           display: block !important;
+          position: static !important;
           background: #fff !important;
           padding: 0 !important;
+          margin: 0 !important;
+          box-shadow: none !important;
+          border-radius: 0 !important;
         }
-        header,
+        .bar,
+        .nav,
+        .zm,
         #ed,
-        #hint {
+        #hint,
+        #sheet {
           display: none !important;
         }
         #page {
@@ -324,90 +599,214 @@
     <style id="pg"></style>
     <!-- dynamic @page rules -->
   </head>
-  <body>
-    <header id="opts">
-      <button class="p" id="exp" title="Ctrl/Cmd+P">Export PDF</button>
-      <button id="open">Open .md</button
-      ><input type="file" id="file" accept=".md,.markdown,.txt" hidden />
-      <button id="dmd" title="Ctrl/Cmd+S">Save .md</button>
-      <button id="dhtml">Download .html</button>
-      <label
-        >Paper
-        <select id="paper">
-          <option>A4</option>
-          <option>Letter</option>
-        </select></label
-      >
-      <label
-        >Margins
-        <select id="mar">
-          <option value="12">Narrow</option>
-          <option value="20" selected>Normal</option>
-          <option value="28">Wide</option>
-        </select></label
-      >
-      <label
-        >Size
-        <input
-          id="fs"
-          type="number"
-          min="8"
-          max="18"
-          step="0.5"
-          value="11"
-          style="width: 4.5em"
-        />pt</label
-      >
-      <label
-        >Font
-        <select id="ff">
-          <option value="">Theme</option>
-          <option value="serif">Serif</option>
-          <option value="sans">Sans</option>
-          <option value="mono">Mono</option>
-        </select></label
-      >
-      <label
-        >Line
-        <select id="lh">
-          <option>1.3</option>
-          <option selected>1.5</option>
-          <option>1.7</option>
-          <option>2</option>
-        </select></label
-      >
-      <label
-        >Theme
-        <select id="theme">
-          <option value="clean">Clean</option>
-          <option value="academic">Academic</option>
-          <option value="gh">GitHub</option>
-        </select></label
-      >
-      <label><input type="checkbox" id="pn" checked />Page numbers</label>
-      <label><input type="checkbox" id="ttl" />Title</label>
-      <label><input type="checkbox" id="dt" />Date</label>
-      <label><input type="checkbox" id="hrpb" />"---" = page break</label>
-      <label><input type="checkbox" id="mt" checked />Math</label>
-      <label><input type="checkbox" id="sp" checked />Smart punctuation</label>
-      <button id="ui" aria-label="Toggle app dark mode">Dark UI</button>
+  <body data-tab="write">
+    <header class="bar">
+      <span class="logo">md<i>2</i>pdf</span>
+      <button class="ib" id="open" aria-label="Open a .md file">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+          />
+        </svg></button
+      ><input
+        type="file"
+        id="file"
+        accept=".md,.markdown,.txt,text/markdown,text/plain"
+        hidden
+      />
+      <button class="ib" id="set" aria-label="Page settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+          <circle cx="16" cy="7" r="2" />
+          <circle cx="8" cy="17" r="2" />
+        </svg>
+      </button>
+      <button class="ib" id="ui" aria-label="Toggle app dark mode">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" />
+        </svg>
+      </button>
     </header>
-    <p id="hint" hidden>
-      <button id="hx" aria-label="Dismiss">Close</button> In the print dialog
-      choose <b>Save as PDF</b>, turn <b>Headers and footers</b> off, set
-      Margins to <b>Default</b>. Page X of Y, title and date use CSS margin
-      boxes (Chrome/Edge 131+); other browsers ignore them, so add numbers in
-      their own print options.
-    </p>
     <main>
-      <textarea
-        id="ed"
-        spellcheck="false"
-        aria-label="Markdown source"
-        placeholder="Paste Markdown here, or drop a .md file anywhere"
-      ></textarea>
-      <div id="pv" aria-label="Preview"><article id="page"></article></div>
+      <section class="card edc">
+        <textarea
+          id="ed"
+          spellcheck="false"
+          autocapitalize="off"
+          aria-label="Markdown source"
+          placeholder="Paste or write Markdown here, or open a .md file."
+        ></textarea>
+      </section>
+      <section class="card pvw">
+        <div id="pv"><article id="page" aria-label="Preview"></article></div>
+        <div class="zm">
+          <button id="zo" aria-label="Zoom out">&minus;</button
+          ><button id="zl" aria-label="Fit to width">Fit</button
+          ><button id="zi" aria-label="Zoom in">+</button>
+        </div>
+      </section>
     </main>
+    <div id="hint" role="status" hidden>
+      <b>Save as PDF:</b> in the print dialog set the destination to
+      <b>Save as PDF</b>. Desktop: turn <b>Headers and footers</b> off.
+      iPhone/iPad: pinch outward on the print preview, then Share, then Save to
+      Files.<button id="hx">Got it</button>
+    </div>
+    <nav class="nav">
+      <div class="seg">
+        <button id="tw">Write</button><button id="tv">Preview</button>
+      </div>
+      <button class="go" id="exp" title="Ctrl/Cmd+P">Export PDF</button>
+    </nav>
+    <dialog id="sheet" aria-label="Settings">
+      <div class="sh" id="opts">
+        <div class="top">
+          <b>Page and style</b
+          ><button class="ib" id="sx" aria-label="Close">&#10005;</button>
+        </div>
+        <div class="row">
+          <span>Paper</span>
+          <div class="opt" id="paper" role="radiogroup">
+            <label
+              ><input type="radio" name="paper" value="A4" checked /><span
+                >A4</span
+              ></label
+            ><label
+              ><input type="radio" name="paper" value="Letter" /><span
+                >Letter</span
+              ></label
+            >
+          </div>
+        </div>
+        <div class="row">
+          <span>Margins</span>
+          <div class="opt" id="mar" role="radiogroup">
+            <label
+              ><input type="radio" name="mar" value="12" /><span
+                >Narrow</span
+              ></label
+            ><label
+              ><input type="radio" name="mar" value="20" checked /><span
+                >Normal</span
+              ></label
+            ><label
+              ><input type="radio" name="mar" value="28" /><span
+                >Wide</span
+              ></label
+            >
+          </div>
+        </div>
+        <div class="row">
+          <span>Theme</span>
+          <div class="opt" id="theme" role="radiogroup">
+            <label
+              ><input type="radio" name="theme" value="clean" checked /><span
+                >Clean</span
+              ></label
+            ><label
+              ><input type="radio" name="theme" value="academic" /><span
+                >Academic</span
+              ></label
+            ><label
+              ><input type="radio" name="theme" value="gh" /><span
+                >GitHub</span
+              ></label
+            >
+          </div>
+        </div>
+        <div class="row">
+          <span>Font</span>
+          <div class="opt" id="ff" role="radiogroup">
+            <label
+              ><input type="radio" name="ff" value="" checked /><span
+                >Theme</span
+              ></label
+            ><label
+              ><input type="radio" name="ff" value="serif" /><span
+                >Serif</span
+              ></label
+            ><label
+              ><input type="radio" name="ff" value="sans" /><span
+                >Sans</span
+              ></label
+            ><label
+              ><input type="radio" name="ff" value="mono" /><span
+                >Mono</span
+              ></label
+            >
+          </div>
+        </div>
+        <div class="row">
+          <span>Line height</span>
+          <div class="opt" id="lh" role="radiogroup">
+            <label
+              ><input type="radio" name="lh" value="1.3" /><span
+                >1.3</span
+              ></label
+            ><label
+              ><input type="radio" name="lh" value="1.5" checked /><span
+                >1.5</span
+              ></label
+            ><label
+              ><input type="radio" name="lh" value="1.7" /><span
+                >1.7</span
+              ></label
+            ><label
+              ><input type="radio" name="lh" value="2" /><span>2</span></label
+            >
+          </div>
+        </div>
+        <div class="row">
+          <span>Size <output id="fso"></output></span
+          ><input
+            type="range"
+            id="fs"
+            min="8"
+            max="18"
+            step="0.5"
+            value="11"
+            aria-label="Font size"
+          />
+        </div>
+        <h2>Header and footer</h2>
+        <label class="row"
+          >Page X of Y<input
+            type="checkbox"
+            class="sw"
+            id="pn"
+            checked /></label
+        ><label class="row"
+          >Title<input type="checkbox" class="sw" id="ttl" /></label
+        ><label class="row"
+          >Date<input type="checkbox" class="sw" id="dt"
+        /></label>
+        <p class="note">
+          These print through CSS margin boxes (Chrome and Edge 131+). Safari
+          and Firefox ignore them.
+        </p>
+        <h2>Content</h2>
+        <label class="row"
+          >Treat &quot;---&quot; as a page break<input
+            type="checkbox"
+            class="sw"
+            id="hrpb" /></label
+        ><label class="row"
+          >Math (KaTeX)<input
+            type="checkbox"
+            class="sw"
+            id="mt"
+            checked /></label
+        ><label class="row"
+          >Smart punctuation<input type="checkbox" class="sw" id="sp" checked
+        /></label>
+        <h2>Files</h2>
+        <div class="two">
+          <button class="btn" id="dmd">Save .md</button
+          ><button class="btn" id="dhtml">Download .html</button>
+        </div>
+      </div>
+    </dialog>
 
     <script type="text/plain" id="demo">
       # Markdown to PDF
@@ -466,7 +865,9 @@
         "sp",
       ];
       let name = "document",
-        timer;
+        timer,
+        dirty = true,
+        zm = 1;
 
       const md = window
         .markdownit({
@@ -623,6 +1024,7 @@
 
       function render() {
         clearTimeout(timer);
+        dirty = false;
         md.set({ typographer: $("#sp").checked });
         // <!-- pagebreak --> on its own line -> forced page break
         let src = prep(ed.value).replace(
@@ -645,8 +1047,12 @@
 
       // Apply page options (cheap; no re-render)
       function apply() {
-        const v = (id) => $("#" + id).value,
+        const v = (id) => {
+            const e = $("#" + id);
+            return e.value ?? e.querySelector(":checked").value;
+          },
           c = (id) => $("#" + id).checked;
+        $("#fso").textContent = v("fs") + " pt";
         const paper = v("paper"),
           mar = v("mar"),
           title = pg.querySelector("h1")?.textContent.trim() || name;
@@ -687,27 +1093,33 @@
 
       // Scale the sheet down on narrow screens (preview only; print resets zoom)
       function fit() {
+        const w = $("#pv").clientWidth;
+        if (!w) return; // preview hidden (mobile Write tab)
         pg.style.zoom = 1;
-        pg.style.zoom = Math.min(
-          1,
-          ($("#pv").clientWidth - 24) / pg.offsetWidth,
-        );
+        pg.style.zoom = Math.min(1, (w - 16) / pg.offsetWidth) * zm;
+        $("#zl").textContent = zm == 1 ? "Fit" : Math.round(zm * 100) + "%";
       }
 
       // Debounced live preview, slower for big documents
       ed.addEventListener("input", () => {
+        dirty = true;
         clearTimeout(timer);
-        timer = setTimeout(
-          render,
-          Math.min(1200, 120 + (ed.value.length >> 8)),
-        );
+        if ($(".pvw").offsetParent)
+          timer = setTimeout(
+            render,
+            Math.min(1200, 120 + (ed.value.length >> 8)),
+          ); // skip when preview is hidden
         try {
           localStorage.setItem("md2pdf:md", ed.value);
         } catch {}
       });
       $("#opts").addEventListener("change", (e) => {
-        if (e.target.id == "mt" || e.target.id == "sp") render();
-        else if (IDS.includes(e.target.id)) apply();
+        const k = e.target.name || e.target.id;
+        if (k == "mt" || k == "sp") render();
+        else if (IDS.includes(k)) apply();
+      });
+      $("#opts").addEventListener("input", (e) => {
+        if (e.target.id == "fs") apply();
       });
       addEventListener("resize", fit);
 
@@ -719,6 +1131,8 @@
           localStorage.setItem("md2pdf:md", ed.value);
         } catch {}
         render();
+        tab("view");
+        $("#sheet").close();
       }
       $("#open").onclick = () => $("#file").click();
       $("#file").onchange = (e) => load(e.target.files[0]);
@@ -748,9 +1162,11 @@
         // standalone copy: same CSS, rendered sheet, no editor/scripts
         render();
         const d = document.documentElement.cloneNode(true);
-        d.querySelectorAll("script,header,#ed,#hint").forEach((n) =>
-          n.remove(),
+        d.querySelectorAll("script,.bar,.nav,.zm,#sheet,#hint,.edc").forEach(
+          (n) => n.remove(),
         );
+        d.querySelector("body").dataset.tab = "view";
+        d.querySelector("main").style.display = "block";
         dl("<!doctype html>\n" + d.outerHTML, name + ".html", "text/html");
       };
       document.addEventListener("keydown", (e) => {
@@ -765,10 +1181,32 @@
         }
       });
 
+      // Mobile tabs, zoom, settings sheet
+      const tab = (t) => {
+        document.body.dataset.tab = t;
+        if (t == "view") dirty ? render() : fit();
+      };
+      $("#tw").onclick = () => tab("write");
+      $("#tv").onclick = () => tab("view");
+      const zoom = (z) => {
+        zm = Math.max(0.5, Math.min(3, z));
+        fit();
+      };
+      $("#zi").onclick = () => zoom(zm + 0.25);
+      $("#zo").onclick = () => zoom(zm - 0.25);
+      $("#zl").onclick = () => zoom(1);
+      const sheet = $("#sheet");
+      $("#set").onclick = () => sheet.showModal();
+      $("#sx").onclick = () => sheet.close();
+      sheet.addEventListener("click", (e) => {
+        if (e.target == sheet) sheet.close();
+      });
+
       // App-only dark mode (never affects the sheet)
       const setUI = (t) => {
         document.documentElement.dataset.ui = t;
-        $("#ui").textContent = t == "dark" ? "Light UI" : "Dark UI";
+        document.querySelector("meta[name=theme-color]").content =
+          t == "dark" ? "#0d1311" : "#e7ece8";
         localStorage.setItem("md2pdf:ui", t);
       };
       $("#ui").onclick = () =>
@@ -786,7 +1224,12 @@
         IDS.forEach((id) => {
           if (id in o) {
             const el = $("#" + id);
-            el.type == "checkbox" ? (el.checked = o[id]) : (el.value = o[id]);
+            if (el.type == "checkbox") el.checked = o[id];
+            else if (el.type == "range") el.value = o[id];
+            else {
+              const r = el.querySelector(`[value="${o[id]}"]`);
+              if (r) r.checked = true;
+            }
           }
         });
         ed.value =
@@ -794,6 +1237,10 @@
       } catch {
         ed.value = $("#demo").textContent.trim();
       }
+      try {
+        document.body.dataset.tab =
+          localStorage.getItem("md2pdf:md") == null ? "view" : "write";
+      } catch {}
       render();
     </script>
   </body>
