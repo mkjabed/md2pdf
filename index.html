@@ -252,7 +252,8 @@
         padding: 0.3em 0.5em;
         text-align: left;
         vertical-align: top;
-        word-break: break-word;
+        overflow-wrap: break-word;
+        word-break: normal;
       }
       #page thead {
         display: table-header-group;
@@ -638,6 +639,7 @@
           }),
         );
         pg.innerHTML = h;
+        pg.querySelectorAll("details").forEach((d) => (d.open = true));
         apply();
       }
 
