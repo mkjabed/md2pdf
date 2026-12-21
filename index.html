@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en" data-ui="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Markdown to PDF</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<!-- One style block: app UI + sheet + print rules (md2pdf.js reuses this block) -->
+<style id="s">
+:root{--bg:#f3f3f0;--fg:#1c1c1c;--pn:#fff;--bd:#d6d6d0;--ac:#0b6b5c;
+--sans:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali","Noto Sans","Nirmala UI","Kalpurush",Roboto,Arial,sans-serif;
+--serif:"Noto Serif Bengali","Noto Serif",Georgia,"Times New Roman","Nirmala UI","Kalpurush",serif;
+--mono:ui-monospace,Menlo,Consolas,"Noto Sans Mono","Nirmala UI",monospace}
+[data-ui=dark]{--bg:#15181a;--fg:#e6e6e2;--pn:#1f2325;--bd:#34393c;--ac:#4fd1b8}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:14px var(--sans)}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;background:var(--pn);border-bottom:1px solid var(--bd)}
+header label{display:flex;align-items:center;gap:5px;white-space:nowrap}
+select,button,input[type=number]{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:4px 8px}
+button{cursor:pointer}button.p{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#hint{margin:0;padding:8px 12px;background:var(--pn);border-bottom:1px solid var(--bd);font-size:13px}
+#hint button{float:right}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr}
+#ed{width:100%;height:100%;resize:none;border:0;border-right:1px solid var(--bd);padding:14px;background:var(--pn);color:var(--fg);font:13px/1.55 var(--mono)}
+#pv{overflow:auto;padding:12px}
+@media(max-width:800px){main{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#ed{border-right:0;border-bottom:1px solid var(--bd)}}
+
+/* ---- Sheet: identical for preview and print ---- */
+#page{--tf:var(--sans);background:#fff;color:#000;margin:0 auto;width:210mm;font-family:var(--tf);box-shadow:0 1px 8px #0003;overflow-wrap:anywhere}
+.t-academic{--tf:var(--serif);text-align:justify;hyphens:auto}
+.t-academic h1,.t-academic h2,.t-academic h3{font-weight:600}.t-academic h1{text-align:center}
+.t-gh h1,.t-gh h2{border-bottom:1px solid #d0d7de;padding-bottom:.25em}
+.t-gh th,.t-gh pre{background:#f6f8fa!important}.t-gh a{text-decoration:underline}
+#page h1,#page h2,#page h3,#page h4,#page h5,#page h6{line-height:1.25;margin:1.2em 0 .5em;break-after:avoid;break-inside:avoid}
+#page h1{font-size:1.9em}#page h2{font-size:1.5em}#page h3{font-size:1.25em}#page h4{font-size:1.1em}
+#page>:first-child{margin-top:0}
+#page p{margin:.6em 0;orphans:3;widows:3}
+#page img{max-width:100%;break-inside:avoid}
+#page pre,#page blockquote,#page li,#page tr,#page figure{break-inside:avoid}
+#page pre{background:#f5f5f5;border:1px solid #ccc;padding:.6em .8em;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85em}
+#page code{font-family:var(--mono);font-size:.9em;background:#f0f0f0;padding:0 .25em;border-radius:3px}
+#page pre code{background:none;padding:0}
+.hljs-keyword,.hljs-built_in,.hljs-title{font-weight:700}.hljs-comment,.hljs-string{font-style:italic;color:#444}
+#page blockquote{margin:.8em 0;padding:.1em 1em;border-left:3px solid #888;color:#222}
+#page table{border-collapse:collapse;width:100%;margin:.8em 0}
+#page th,#page td{border:1px solid #888;padding:.3em .5em;text-align:left;vertical-align:top;word-break:break-word}
+#page thead{display:table-header-group}#page th{background:#eee}
+#page hr{border:0;border-top:1px solid #000;margin:1.2em 0}
+.hrpb hr{border:0!important;margin:0!important;height:0;break-after:page}
+.pb{height:0;break-after:page}
+.task-list-item{list-style:none}.task-list-item-checkbox{margin:0 .4em 0 -1.4em}
+.footnotes{font-size:.85em;border-top:1px solid #000;margin-top:2em}
+#page a{color:inherit}
+.katex-display{overflow-x:auto;overflow-y:hidden;break-inside:avoid}
+
+@media print{
+html,body,main,#pv{height:auto!important;overflow:visible!important;display:block!important;background:#fff!important;padding:0!important}
+header,#ed,#hint{display:none!important}
+#page{zoom:1!important;width:auto!important;margin:0!important;padding:0!important;box-shadow:none!important}
+}
+</style>
+<style id="pg"></style><!-- dynamic @page rules -->
+</head>
+<body>
+<header id="opts">
+ <button class="p" id="exp" title="Ctrl/Cmd+P">Export PDF</button>
+ <button id="open">Open .md</button><input type="file" id="file" accept=".md,.markdown,.txt" hidden>
+ <button id="dmd" title="Ctrl/Cmd+S">Save .md</button>
+ <button id="dhtml">Download .html</button>
+ <label>Paper <select id="paper"><option>A4<option>Letter</select></label>
+ <label>Margins <select id="mar"><option value="12">Narrow<option value="20" selected>Normal<option value="28">Wide</select></label>
+ <label>Size <input id="fs" type="number" min="8" max="18" step="0.5" value="11" style="width:4.5em">pt</label>
+ <label>Font <select id="ff"><option value="">Theme<option value="serif">Serif<option value="sans">Sans<option value="mono">Mono</select></label>
+ <label>Line <select id="lh"><option>1.3<option selected>1.5<option>1.7<option>2</select></label>
+ <label>Theme <select id="theme"><option value="clean">Clean<option value="academic">Academic<option value="gh">GitHub</select></label>
+ <label><input type="checkbox" id="pn" checked>Page numbers</label>
+ <label><input type="checkbox" id="ttl">Title</label>
+ <label><input type="checkbox" id="dt">Date</label>
+ <label><input type="checkbox" id="hrpb">"---" = page break</label>
+ <label><input type="checkbox" id="mt" checked>Math</label>
+ <button id="ui" aria-label="Toggle app dark mode">Dark UI</button>
+</header>
+<p id="hint" hidden><button id="hx" aria-label="Dismiss">Close</button>
+In the print dialog choose <b>Save as PDF</b>, turn <b>Headers and footers</b> off, set Margins to <b>Default</b>. Page X of Y, title and date use CSS margin boxes (Chrome/Edge 131+); other browsers ignore them, so add numbers in their own print options.</p>
+<main>
+ <textarea id="ed" spellcheck="false" aria-label="Markdown source" placeholder="Paste Markdown here, or drop a .md file anywhere"></textarea>
+ <div id="pv" aria-label="Preview"><article id="page"></article></div>
+</main>
+
+<script type="text/plain" id="demo"># Markdown to PDF
+
+Paste, drop a file, **export**. Vector text, real page breaks, nothing leaves your browser.
+
+## Features
+- [x] Task lists
+- Nested lists
+  1. Ordered
+  2. Items
+- Unicode: H₂O, x², বাংলা লেখা
+
+| Item | Qty | Note |
+|------|-----|------|
+| Rice | 40 | Header row repeats on every page |
+
+> Blockquotes never split across pages.
+
+```js
+const sum = (a, b) => a + b;
+```
+
+Inline math $E=mc^2$ and block math:
+
+$$\int_0^1 x^2\,dx = \tfrac13$$
+
+Footnote here.[^1]
+
+[^1]: Footnotes work too.
+</script>
+
+<!-- Pinned CDN versions -->
+<script src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/markdown-it-footnote@4.0.0/dist/markdown-it-footnote.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/markdown-it-task-lists@2.1.1/dist/markdown-it-task-lists.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script>
+const $ = s => document.querySelector(s), ed = $('#ed'), pg = $('#page');
+const IDS = ['paper','mar','fs','ff','lh','theme','pn','ttl','dt','hrpb','mt'];
+let name = 'document', timer;
+
+const md = window.markdownit({
+  html: true, linkify: true,
+  highlight: (c, l) => { try { return l && hljs.getLanguage(l) ? hljs.highlight(c, {language: l}).value : ''; } catch { return ''; } }
+}).use(markdownitFootnote).use(markdownitTaskLists, {enabled: false});
+
+// Swap $..$ / $$..$$ for placeholders (skipping code) so markdown doesn't mangle them
+function extractMath(src) {
+  const m = [], tok = (t, d) => (m.push([t, d]), `@@M${m.length - 1}@@`);
+  const out = src.split(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)/).map((p, i) => i % 2 ? p : p
+    .replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => tok(t, 1))
+    .replace(/(?<![\\$\d])\$(?!\s)([^$\n]+?)(?<!\s)\$(?![\d$])/g, (_, t) => tok(t, 0))).join('');
+  return [out, m];
+}
+
+function render() {
+  clearTimeout(timer);
+  // <!-- pagebreak --> on its own line -> forced page break
+  let src = ed.value.replace(/^[ \t]*<!--\s*pagebreak\s*-->[ \t]*$/gm, '\n<div class="pb"></div>\n'), m = [];
+  if ($('#mt').checked && window.katex) [src, m] = extractMath(src);
+  let h = DOMPurify.sanitize(md.render(src));
+  h = h.replace(/@@M(\d+)@@/g, (_, i) => katex.renderToString(m[i][0], {displayMode: !!m[i][1], throwOnError: false}));
+  pg.innerHTML = h;
+  apply();
+}
+
+// Apply page options (cheap; no re-render)
+function apply() {
+  const v = id => $('#' + id).value, c = id => $('#' + id).checked;
+  const paper = v('paper'), mar = v('mar'), title = pg.querySelector('h1')?.textContent.trim() || name;
+  pg.className = 't-' + v('theme') + (c('hrpb') ? ' hrpb' : '');
+  Object.assign(pg.style, {width: (paper == 'A4' ? 210 : 215.9) + 'mm', padding: mar + 'mm', fontSize: v('fs') + 'pt',
+    lineHeight: v('lh'), fontFamily: v('ff') ? `var(--${v('ff')})` : ''});
+  document.title = title;
+  const q = s => s.replace(/["\\\n]/g, ' '), box = 'font:8pt sans-serif;color:#000;';
+  $('#pg').textContent = `@page{size:${paper};margin:${mar}mm;` +
+    (c('ttl') ? `@top-left{content:"${q(title)}";${box}}` : '') +
+    (c('dt') ? `@top-right{content:"${new Date().toLocaleDateString()}";${box}}` : '') +
+    (c('pn') ? `@bottom-center{content:"Page " counter(page) " of " counter(pages);${box}}` : '') + '}';
+  fit();
+  localStorage.setItem('md2pdf:opts', JSON.stringify(Object.fromEntries(IDS.map(id => [id, $('#' + id).type == 'checkbox' ? c(id) : v(id)]))));
+}
+
+// Scale the sheet down on narrow screens (preview only; print resets zoom)
+function fit() { pg.style.zoom = 1; pg.style.zoom = Math.min(1, ($('#pv').clientWidth - 24) / pg.offsetWidth); }
+
+// Debounced live preview, slower for big documents
+ed.addEventListener('input', () => {
+  clearTimeout(timer); timer = setTimeout(render, Math.min(1200, 120 + (ed.value.length >> 8)));
+  try { localStorage.setItem('md2pdf:md', ed.value); } catch {}
+});
+$('#opts').addEventListener('change', e => { if (e.target.id == 'mt') render(); else if (IDS.includes(e.target.id)) apply(); });
+addEventListener('resize', fit);
+
+async function load(f) {
+  if (!f) return;
+  name = f.name.replace(/\.\w+$/, ''); ed.value = await f.text();
+  try { localStorage.setItem('md2pdf:md', ed.value); } catch {}
+  render();
+}
+$('#open').onclick = () => $('#file').click();
+$('#file').onchange = e => load(e.target.files[0]);
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); load(e.dataTransfer.files[0]); });
+
+function dl(text, fn, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = fn; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const saveMd = () => dl(ed.value, name + '.md', 'text/markdown');
+function exportPDF() { render(); $('#hint').hidden = false; setTimeout(print, 60); }
+$('#exp').onclick = exportPDF; $('#dmd').onclick = saveMd; $('#hx').onclick = () => $('#hint').hidden = true;
+$('#dhtml').onclick = () => { // standalone copy: same CSS, rendered sheet, no editor/scripts
+  render(); const d = document.documentElement.cloneNode(true);
+  d.querySelectorAll('script,header,#ed,#hint').forEach(n => n.remove());
+  dl('<!doctype html>\n' + d.outerHTML, name + '.html', 'text/html');
+};
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const k = e.key.toLowerCase();
+  if (k == 'p') { e.preventDefault(); exportPDF(); } else if (k == 's') { e.preventDefault(); saveMd(); }
+});
+
+// App-only dark mode (never affects the sheet)
+const setUI = t => { document.documentElement.dataset.ui = t; $('#ui').textContent = t == 'dark' ? 'Light UI' : 'Dark UI'; localStorage.setItem('md2pdf:ui', t); };
+$('#ui').onclick = () => setUI(document.documentElement.dataset.ui == 'dark' ? 'light' : 'dark');
+
+// Boot: restore UI theme, options, and last document
+try {
+  setUI(localStorage.getItem('md2pdf:ui') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'));
+  const o = JSON.parse(localStorage.getItem('md2pdf:opts') || '{}');
+  IDS.forEach(id => { if (id in o) { const el = $('#' + id); el.type == 'checkbox' ? el.checked = o[id] : el.value = o[id]; } });
+  ed.value = localStorage.getItem('md2pdf:md') ?? $('#demo').textContent.trim();
+} catch { ed.value = $('#demo').textContent.trim(); }
+render();
+</script>
+</body>
+</html>
